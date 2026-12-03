@@ -1,5 +1,8 @@
 ## Releases
 
+### v1.0.23
+- improve the logic to better handle unexpected billing period dates
+
 ### v1.0.22
 - start using the billing period API
 - check if usage data received is complete to avoid gaps in the graphs
