@@ -552,8 +552,8 @@ class PowershopCoordinator(
                     self._account_id, self._property_id, last_usage_date
                 )
                 if usage["usage"]:
-                    #protect against incomplete data being returned, we always should have either 4 or 5 days of data, with 48 records per day
-                    if len(usage["usage"]) != 48 * 4 and len(usage["usage"]) != 48 * 5:
+                    #protect against incomplete data being returned, we always should have full days (i.e divisible by 48)
+                    if len(usage["usage"]) % 48 != 0:
                         _LOGGER.warning("Unexpected number of usage records received: %d", len(usage["usage"]))
                     else:
                         await self._stores["usage"].async_save({

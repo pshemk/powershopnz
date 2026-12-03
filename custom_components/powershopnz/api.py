@@ -664,9 +664,9 @@ class PowershopApiClient:
         properties: list[PropertyInfo] = []
         viewer = accounts.get("viewer") or {}
         for account in viewer.get("accounts") or []:
-            _LOGGER.debug(f"account: {account}")
+            # _LOGGER.debug(f"account: {account}")
             for property_data in account.get("properties") or []:
-                _LOGGER.debug("property: %s", property_data)
+                # _LOGGER.debug("property: %s", property_data)
                 meter_points: list[MeterPoint] = []
                 for meter_point in property_data.get("meterPoints") or []:
                     meter_points.append({"id": meter_point["id"], "market_identifier": meter_point["marketIdentifier"]})
@@ -904,7 +904,7 @@ class PowershopApiClient:
             QUERY_CHARGING_PERIODS, {"accountNumber": account_id}
         )        
 
-        # _LOGGER.debug(f"billing_periods_data: {billing_periods_data}")
+        _LOGGER.debug(f"billing_periods_data: {billing_periods_data}")
 
         account = billing_periods_data.get("account") or {}
         agreement = account.get("agreements")[0] if account.get("agreements") else {}
@@ -922,7 +922,14 @@ class PowershopApiClient:
 
         current_start = datetime.fromisoformat(current_period["fromDate"]).replace(tzinfo=TIMEZONE, hour=0, minute=0, second=0) + relativedelta(days=1)
         current_end = datetime.fromisoformat(current_period["toDate"]).replace(tzinfo=TIMEZONE, hour=23, minute=59, second=59) - relativedelta(days=1)
-        next_billing_date = datetime.fromisoformat(current_period["toDate"]).replace(tzinfo=TIMEZONE) + relativedelta(days=1)
+        if current_end - current_start > timedelta(days=31):
+            _LOGGER.warning("Current billing period is longer than 31 days, adjusting")
+            if current_start + relativedelta(months=1) < datetime.now(TIMEZONE):
+                _LOGGER.warning("Current billing period is more than a month in the past, adjusting to current month")
+                current_start = (current_end - relativedelta(months=1) + relativedelta(days=1)).replace(hour=0, minute=0, second=0)
+            else:
+                current_end = current_start + relativedelta(month=1) - relativedelta(days=1).replace(hour=23, minute=59, second=59)
+        next_billing_date = (current_end + relativedelta(days=1)).replace(hour=0, minute=0, second=0)
 
         #Previous period seems to be completely wrong, so just subtracting a month from the current one for now
         # previous_start = datetime.fromisoformat(previous_period["fromDate"]).replace(tzinfo=TIMEZONE, hour=0, minute=0, second=0) if previous_period else None
