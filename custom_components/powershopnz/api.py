@@ -739,6 +739,7 @@ class PowershopApiClient:
         if not rates or len(rates) == 0:
             _LOGGER.warning("Can not find any rates")
             return {}
+        _LOGGER.debug(f"rates: {rates}")
         for rate in rates:
                 final_rates[rate.get("displayLabel").replace(" ", "_").lower()] = {
                     "name": rate.get("displayLabel"),
@@ -797,12 +798,14 @@ class PowershopApiClient:
         self, account_id: str, property_id: str
     ) -> list[list[str | None]]:
 
+        rates_schedule: list[list[str | None]] = [[None] * 48 for _ in range(7)]
+
         rate_types: dict[str, Any] = await self.get_rate_types(account_id, property_id)
         buckets: dict[str, str] = {}
 
         for rate_name, rate_type in rate_types.items():
             buckets[rate_type["bucket"]] = rate_name
-        # _LOGGER.debug(f"buckets: {buckets}")    
+        _LOGGER.debug(f"buckets: {buckets}")    
         
         rates_data: dict[str, Any] = await self._run_query(
             QUERY_RATES, {"accountNumber": account_id, "propertyId": property_id}
@@ -817,14 +820,13 @@ class PowershopApiClient:
         tous = active_agreement.get("timeOfUseSchemes") or []
         if not tous or len(tous) == 0:
             _LOGGER.debug("no tous")
-            return []
+            return [["Anytime"] * 48 for _ in range(7)]
         timeslots = tous[0].get("timeslots") or []
-        # _LOGGER.debug(f"timeslots: {timeslots}")
+        _LOGGER.debug(f"timeslots: {timeslots}")
         if not timeslots or len(timeslots) == 0:
-            return []
+            _LOGGER.debug("no timeslots")
+            return [["Anytime"] * 48 for _ in range(7)]
         
-        rates_schedule: list[list[str | None]] = [[None] * 48 for _ in range(7)]
-
         for slot in timeslots:
             start = self._time_to_slot(slot["activeFrom"])
             end = self._time_to_slot(slot["activeTo"])
