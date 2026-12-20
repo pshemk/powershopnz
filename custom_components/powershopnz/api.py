@@ -707,7 +707,10 @@ class PowershopApiClient:
             if not display_label:
                 continue
             if not bucket:
-                bucket = "DEFAULT"
+                if band_category == 'CONSUMPTION_CHARGE':
+                    bucket = "DEFAULT"
+                else:
+                    continue
 
             key = display_label.replace(" ", "_").lower()
             rate_value = float(rate["rateIncludingTax"]) / 100
