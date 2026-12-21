@@ -695,7 +695,6 @@ class PowershopApiClient:
             return {}
         active_agreement = meter_points[0].get("activeAgreement") or {}
         rates = active_agreement.get("rates") or []
-        # rates = [{'label': 'OTPO_8|1A_DAILY', 'displayLabel': 'Daily Charge', 'hasDiscount': False, 'rateIncludingTax': '397.56000', 'formattedRateExcludingTax': '$3.9756', 'formattedRateExcludingTaxIncludingDiscount': '$3.9756', 'formattedRateIncludingTax': '$3.9756', 'formattedRateIncludingTaxIncludingDiscount': '$3.9756', 'bandCategory': 'STANDING_CHARGE', 'unitType': 'Days on supply', 'touBucketName': ''}, {'label': 'OTPO_8|1A_ANYTIME', 'displayLabel': 'Anytime', 'hasDiscount': False, 'rateIncludingTax': '32.27000', 'formattedRateExcludingTax': '$0.3227', 'formattedRateExcludingTaxIncludingDiscount': '$0.3227', 'formattedRateIncludingTax': '$0.3227', 'formattedRateIncludingTaxIncludingDiscount': '$0.3227', 'bandCategory': 'CONSUMPTION_CHARGE', 'unitType': 'Kilowatt-hours consumed', 'touBucketName': ''}]
 
         if not rates or len(rates) == 0:
             _LOGGER.warning("Can not find any rates")
@@ -746,7 +745,6 @@ class PowershopApiClient:
             return {}
         active_agreement = meter_points[0].get("activeAgreement") or {}
         rates = active_agreement.get("rates") or []
-        # rates = [{'label': 'OTPO_8|1A_DAILY', 'displayLabel': 'Daily Charge', 'hasDiscount': False, 'rateIncludingTax': '397.56000', 'formattedRateExcludingTax': '$3.9756', 'formattedRateExcludingTaxIncludingDiscount': '$3.9756', 'formattedRateIncludingTax': '$3.9756', 'formattedRateIncludingTaxIncludingDiscount': '$3.9756', 'bandCategory': 'STANDING_CHARGE', 'unitType': 'Days on supply', 'touBucketName': ''}, {'label': 'OTPO_8|1A_ANYTIME', 'displayLabel': 'Anytime', 'hasDiscount': False, 'rateIncludingTax': '32.27000', 'formattedRateExcludingTax': '$0.3227', 'formattedRateExcludingTaxIncludingDiscount': '$0.3227', 'formattedRateIncludingTax': '$0.3227', 'formattedRateIncludingTaxIncludingDiscount': '$0.3227', 'bandCategory': 'CONSUMPTION_CHARGE', 'unitType': 'Kilowatt-hours consumed', 'touBucketName': ''}]
 
         if not rates or len(rates) == 0:
             _LOGGER.warning("Can not find any rates")
