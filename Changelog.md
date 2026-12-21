@@ -1,5 +1,8 @@
 ## Releases
 
+### v1.0.24
+- Anytime plan now works correctly
+
 ### v1.0.23
 - improve the logic to better handle unexpected billing period dates
 
