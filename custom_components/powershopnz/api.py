@@ -695,14 +695,21 @@ class PowershopApiClient:
             return {}
         active_agreement = meter_points[0].get("activeAgreement") or {}
         rates = active_agreement.get("rates") or []
+
         if not rates or len(rates) == 0:
             _LOGGER.warning("Can not find any rates")
             return {}
         for rate in rates:
             bucket = rate.get("touBucketName")
             display_label = rate.get("displayLabel")
-            if not bucket or not display_label:
+            band_category = rate.get("bandCategory")
+            if not display_label:
                 continue
+            if not bucket:
+                if band_category == 'CONSUMPTION_CHARGE':
+                    bucket = "DEFAULT"
+                else:
+                    continue
 
             key = display_label.replace(" ", "_").lower()
             rate_value = float(rate["rateIncludingTax"]) / 100
@@ -718,6 +725,7 @@ class PowershopApiClient:
                 "name": display_label,
                 "bucket": bucket,
                 "rate": rate_value,
+                "category": band_category
             }
         return rate_types
 
@@ -727,6 +735,7 @@ class PowershopApiClient:
         rates_data: dict[str, Any] = await self._run_query(
             QUERY_RATES, {"accountNumber": account_id, "propertyId": property_id}
         )
+
         final_rates: dict[str, RateInfo] = {}
         account = rates_data.get("account") or {}
         property_data = account.get("property") or {}
@@ -736,9 +745,11 @@ class PowershopApiClient:
             return {}
         active_agreement = meter_points[0].get("activeAgreement") or {}
         rates = active_agreement.get("rates") or []
+
         if not rates or len(rates) == 0:
             _LOGGER.warning("Can not find any rates")
             return {}
+        _LOGGER.debug(f"rates: {rates}")
         for rate in rates:
                 final_rates[rate.get("displayLabel").replace(" ", "_").lower()] = {
                     "name": rate.get("displayLabel"),
@@ -746,7 +757,6 @@ class PowershopApiClient:
                     "rate": float(rate.get("rateIncludingTax"))/100,    #originally in cents
                 }
         return final_rates
-
 
     async def get_powerpacks_balances(self, account_id: str) -> dict[str, Any]:
         balances_data: dict[str, Any] = await self._run_query(
@@ -797,16 +807,21 @@ class PowershopApiClient:
         self, account_id: str, property_id: str
     ) -> list[list[str | None]]:
 
+        rates_schedule: list[list[str | None]] = [[None] * 48 for _ in range(7)]
+
         rate_types: dict[str, Any] = await self.get_rate_types(account_id, property_id)
         buckets: dict[str, str] = {}
 
+        _LOGGER.debug(f"rate_types: {rate_types}")    
+
         for rate_name, rate_type in rate_types.items():
             buckets[rate_type["bucket"]] = rate_name
-        # _LOGGER.debug(f"buckets: {buckets}")    
+        _LOGGER.debug(f"buckets: {buckets}")    
         
         rates_data: dict[str, Any] = await self._run_query(
             QUERY_RATES, {"accountNumber": account_id, "propertyId": property_id}
         )
+
         account = rates_data.get("account") or {}
         property_data = account.get("property") or {}
         meter_points = property_data.get("meterPoints") or []
@@ -815,16 +830,37 @@ class PowershopApiClient:
             return []
         active_agreement = meter_points[0].get("activeAgreement") or {}
         tous = active_agreement.get("timeOfUseSchemes") or []
+        # tous = []
         if not tous or len(tous) == 0:
-            _LOGGER.debug("no tous")
-            return []
+            _LOGGER.debug("no tous, generating a default set")
+            tous = [
+                {
+                    "timeslots": [
+                        {
+                            "timeslot": "DEFAULT",
+                            "activeFrom": "00:00:00",
+                            "activeTo": "00:00:00",
+                            "weekdays": True,
+                            "weekends": True,
+                            "saturdays": False,
+                            "sundays": False,
+                            "season": {
+                                "name": "All year",
+                                "startDay": 1,
+                                "startMonth": 1,
+                                "endDay": 1,
+                                "endMonth": 1
+                            }                            
+                        }
+                    ]
+                }
+            ]
         timeslots = tous[0].get("timeslots") or []
-        # _LOGGER.debug(f"timeslots: {timeslots}")
+        _LOGGER.debug(f"timeslots: {timeslots}")
         if not timeslots or len(timeslots) == 0:
+            _LOGGER.debug("no timeslots")
             return []
         
-        rates_schedule: list[list[str | None]] = [[None] * 48 for _ in range(7)]
-
         for slot in timeslots:
             start = self._time_to_slot(slot["activeFrom"])
             end = self._time_to_slot(slot["activeTo"])
@@ -836,7 +872,9 @@ class PowershopApiClient:
             else:
                 slots = list(range(start, 48)) + list(range(end))
 
-            if slot["weekdays"]:
+            if slot["weekdays"] and slot["weekends"]:
+                weekdays: range | list[int] = range(7)
+            elif slot["weekdays"]:
                 weekdays: range | list[int] = range(5)
             elif slot["saturdays"]:
                 weekdays = [5]

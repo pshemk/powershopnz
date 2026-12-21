@@ -364,7 +364,7 @@ async def async_setup_entry(
         ),
         config_entry)
         for sensor in SENSORS_PER_RATE if config_entry.options.get(CONF_SENSORS_OPTIONS, {}).get(_sensor_to_group(sensor.key)) == True
-        for rate_name, rate_type in rate_types.items()
+        for rate_name, rate_type in rate_types.items() if rate_type["category"] == "CONSUMPTION_CHARGE"
     )
 
     #Regular sensors
@@ -392,7 +392,7 @@ async def async_setup_entry(
         ),
         config_entry)
         for sensor in SENSORS_HISTORICAL_PER_RATE if config_entry.options.get(CONF_SENSORS_OPTIONS, {}).get(_sensor_to_group(sensor.key)) == True
-        for rate_name, rate_type in rate_types.items()
+        for rate_name, rate_type in rate_types.items() if rate_type["category"] == "CONSUMPTION_CHARGE"
     )
 
 
